@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">shake-ad-auto-skip</string>
+    <string name="log_title">执行日志</string>
+    <string name="log_hint">仅保存在本机 · 最近 %1$d 条</string>
+    <string name="clear_log">清空日志</string>
+    <string name="empty_log">暂无记录\n命中开屏规则后，记录会显示在这里。</string>
+    <string name="accessibility_desc">只用于在开屏广告出现时替你点击跳过按钮，不联网，不读取无关内容。</string>
+</resources>
