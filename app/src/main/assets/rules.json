@@ -1,8 +1,206 @@
 [
   {
-    "package": "com.example.demo",
-    "activity": ".*Splash.*",
-    "keywords": ["跳过", "Skip"],
-    "delayMs": 300
+    "package": "tv.danmaku.bili",
+    "activity": ".*MainActivityV2.*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000
+  },
+  {
+    "package": "com.zhihu.android",
+    "activity": ".*(LauncherActivity|MainActivity).*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000,
+    "fallbackTopRight": true
+  },
+  {
+    "package": "com.xingin.xhs",
+    "activity": ".*(IndexActivityV2|MainActivity).*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000
+  },
+  {
+    "package": "com.sina.weibo",
+    "activity": ".*(SplashActivity|MainTabActivity).*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000
+  },
+  {
+    "package": "com.deepseek.chat",
+    "activity": ".*MainActivity.*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000
+  },
+  {
+    "package": "com.ss.android.article.news",
+    "activity": ".*MainActivity.*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000
+  },
+  {
+    "package": "com.taobao.taobao",
+    "activity": ".*(Splash|Launcher|Main|Index|Start|Welcome|Ad|SplashAd).*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000
+  },
+  {
+    "package": "com.jingdong.app.mall",
+    "activity": ".*(Splash|Launcher|Main|Index|Start|Welcome|Ad|SplashAd).*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000
+  },
+  {
+    "package": "com.xunmeng.pinduoduo",
+    "activity": ".*(Splash|Launcher|Main|Index|Start|Welcome|Ad|SplashAd).*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000
+  },
+  {
+    "package": "com.ss.android.ugc.aweme",
+    "activity": ".*(Splash|Launcher|Main|Index|Start|Welcome|Ad|SplashAd).*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000
+  },
+  {
+    "package": "com.sankuai.meituan",
+    "activity": ".*(Splash|Launcher|Main|Index|Start|Welcome|Ad|SplashAd).*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000
+  },
+  {
+    "package": "com.autonavi.minimap",
+    "activity": ".*(Splash|Launcher|Main|Index|Start|Welcome|Ad|SplashAd).*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000
+  },
+  {
+    "package": "com.netease.cloudmusic",
+    "activity": ".*(Splash|Launcher|Main|Index|Start|Welcome|Ad|SplashAd).*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000
+  },
+  {
+    "package": "com.eg.android.AlipayGphone",
+    "activity": ".*(Splash|Launcher|Main|Index|Start|Welcome|Ad|SplashAd).*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000
+  },
+  {
+    "package": "com.taobao.idlefish",
+    "activity": ".*(Splash|Launcher|Main|Index|Start|Welcome|Ad|SplashAd).*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000
+  },
+  {
+    "package": "com.shizhuang.duapp",
+    "activity": ".*(Splash|Launcher|Main|Index|Start|Welcome|Ad|SplashAd).*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000
+  },
+  {
+    "package": "com.smile.gifmaker",
+    "activity": ".*(Splash|Launcher|Main|Index|Start|Welcome|Ad|SplashAd).*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000
+  },
+  {
+    "package": "com.baidu.searchbox",
+    "activity": ".*(Splash|Launcher|Main|Index|Start|Welcome|Ad|SplashAd).*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000
+  },
+  {
+    "package": "com.tencent.qqmusic",
+    "activity": ".*(Splash|Launcher|Main|Index|Start|Welcome|Ad|SplashAd).*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000
+  },
+  {
+    "package": "com.qiyi.video",
+    "activity": ".*(Splash|Launcher|Main|Index|Start|Welcome|Ad|SplashAd).*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000
+  },
+  {
+    "package": "com.tencent.qqlive",
+    "activity": ".*(Splash|Launcher|Main|Index|Start|Welcome|Ad|SplashAd).*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000
+  },
+  {
+    "package": "com.youku.phone",
+    "activity": ".*(Splash|Launcher|Main|Index|Start|Welcome|Ad|SplashAd).*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000
+  },
+  {
+    "package": "com.sdu.didi.psnger",
+    "activity": ".*(Splash|Launcher|Main|Index|Start|Welcome|Ad|SplashAd).*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000
+  },
+  {
+    "package": "ctrip.android.view",
+    "activity": ".*(Splash|Launcher|Main|Index|Start|Welcome|Ad|SplashAd).*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000
+  },
+  {
+    "package": "com.dianping.v1",
+    "activity": ".*(Splash|Launcher|Main|Index|Start|Welcome|Ad|SplashAd).*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000
+  },
+  {
+    "package": "me.ele",
+    "activity": ".*(Splash|Launcher|Main|Index|Start|Welcome|Ad|SplashAd).*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000
+  },
+  {
+    "package": "com.alibaba.android.rimet",
+    "activity": ".*(Splash|Launcher|Main|Index|Start|Welcome|Ad|SplashAd).*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000
+  },
+  {
+    "package": "com.ss.android.lark",
+    "activity": ".*(Splash|Launcher|Main|Index|Start|Welcome|Ad|SplashAd).*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000
+  },
+  {
+    "package": "com.tencent.wework",
+    "activity": ".*(Splash|Launcher|Main|Index|Start|Welcome|Ad|SplashAd).*",
+    "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
+    "delayMs": 300,
+    "windowMs": 5000
   }
 ]

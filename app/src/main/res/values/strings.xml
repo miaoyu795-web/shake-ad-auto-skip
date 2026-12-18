@@ -1,8 +1,10 @@
 <resources>
     <string name="app_name">shake-ad-auto-skip</string>
     <string name="log_title">执行日志</string>
-    <string name="log_hint">仅保存在本机 · 最近 %1$d 条</string>
+    <string name="log_hint">本机最近 %1$d 条 · 含第三方应用窗口\n查找失败时可能包含页面文字，分享前请检查。</string>
+    <string name="copy_logs">复制全部日志</string>
+    <string name="logs_copied">已复制全部日志</string>
     <string name="clear_log">清空日志</string>
-    <string name="empty_log">暂无记录\n命中开屏规则后，记录会显示在这里。</string>
-    <string name="accessibility_desc">只用于在开屏广告出现时替你点击跳过按钮，不联网，不读取无关内容。</string>
+    <string name="empty_log">暂无记录\n开启无障碍服务后，打开第三方应用再回来查看。</string>
+    <string name="accessibility_desc">在匹配的开屏页面查找并点击跳过按钮，可使用坐标手势。本机记录第三方应用窗口，查找失败时最多记录 15 条可见节点摘要（含文字）。不联网。</string>
 </resources>

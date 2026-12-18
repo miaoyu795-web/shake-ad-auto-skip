@@ -10,14 +10,16 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.regex.PatternSyntaxException;
 
 public final class RuleEngine {
-    private final List<Rule> rules = new ArrayList<>();
+    private final Map<Integer, Rule> rules = new LinkedHashMap<>();
+    final String loadReport;
 
     public RuleEngine(AssetManager assets) {
+        StringBuilder errors = new StringBuilder();
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(
                 assets.open("rules.json"), StandardCharsets.UTF_8))) {
             StringBuilder text = new StringBuilder();
@@ -29,26 +31,53 @@ public final class RuleEngine {
             JSONArray entries = new JSONArray(text.toString());
             for (int i = 0; i < entries.length(); i++) {
                 try {
-                    rules.add(new Rule(entries.getJSONObject(i)));
+                    rules.put(i + 1, new Rule(entries.getJSONObject(i)));
                 } catch (JSONException | PatternSyntaxException e) {
-                    Log.w("RuleEngine", "Invalid rule at index " + i, e);
+                    errors.append("\n规则 #").append(i + 1).append(" 无效：").append(e.getMessage());
+                    Log.w("RuleEngine", "Invalid rule #" + (i + 1), e);
                 }
             }
         } catch (IOException | JSONException e) {
             rules.clear();
+            errors.append("\n读取或解析失败：").append(e.getMessage());
             Log.e("RuleEngine", "Cannot load rules.json", e);
         }
+        StringBuilder report = new StringBuilder("已加载 ").append(rules.size())
+                .append(" 条规则 · assets/rules.json").append(errors);
+        rules.forEach((id, rule) -> report.append("\n#").append(id).append(" ")
+                .append(rule.packageName).append(" / ").append(rule.activity.pattern()));
+        loadReport = report.toString();
+        Log.i("RuleEngine", loadReport);
     }
 
     public Rule match(String pkg, String cls) {
+        return match(pkg, cls, new StringBuilder());
+    }
+
+    Rule match(String pkg, String cls, StringBuilder details) {
         if (pkg == null || cls == null) {
             return null;
         }
-        for (Rule rule : rules) {
-            if (rule.packageName.equals(pkg) && rule.activity.matcher(cls).matches()) {
-                return rule;
+        Rule first = null;
+        int otherPackages = 0;
+        for (Map.Entry<Integer, Rule> item : rules.entrySet()) {
+            Rule rule = item.getValue();
+            if (!rule.packageName.equals(pkg)) {
+                otherPackages++;
+                continue;
+            }
+            boolean matches = rule.activity.matcher(cls).matches();
+            details.append("\n#").append(item.getKey()).append(" ").append(rule.activity.pattern())
+                    .append(matches ? " 匹配成功" : " 匹配失败（类名不符）");
+            if (matches && first == null) {
+                first = rule;
             }
         }
-        return null;
+        if (rules.isEmpty()) {
+            details.append("\n没有可用规则");
+        } else if (otherPackages == rules.size()) {
+            details.append("\n未配置此包名");
+        }
+        return first;
     }
 }
