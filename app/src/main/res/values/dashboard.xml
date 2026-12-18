@@ -1,0 +1,11 @@
+<resources>
+    <style name="DashboardTheme" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">#6146CE</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">#00796F</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="android:windowBackground">#F6F6FB</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>

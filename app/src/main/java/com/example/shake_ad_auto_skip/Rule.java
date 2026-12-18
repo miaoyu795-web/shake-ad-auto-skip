@@ -15,13 +15,22 @@ public final class Rule {
     final String[] keywords;
     final int delayMs;
     final int windowMs;
-    final boolean fallbackTopRight;
+    final boolean generic;
+
+    // 未配置的第三方应用只临时观察，不写回规则数组，也不启用专用坐标。
+    Rule(String pkg) {
+        packageName = pkg;
+        activity = Pattern.compile("(?!)");
+        keywords = new String[]{"跳过", "Skip", "跳过广告", "关闭广告"};
+        delayMs = 0;
+        windowMs = 12000;
+        generic = true;
+    }
 
     Rule(JSONObject json) throws JSONException {
         packageName = requireText(json.get("package"));
         activity = Pattern.compile(requireText(json.get("activity")));
-        fallbackTopRight = ZhihuSplash.PACKAGE.equals(packageName)
-                && Boolean.TRUE.equals(json.opt("fallbackTopRight"));
+        generic = false;
 
         JSONArray words = json.getJSONArray("keywords");
         if (words.length() == 0) {
@@ -40,7 +49,7 @@ public final class Rule {
             throw new JSONException("delayMs must be a non-negative integer");
         }
         delayMs = (Integer) delay;
-        Object window = json.has("windowMs") ? json.get("windowMs") : 5000;
+        Object window = json.has("windowMs") ? json.get("windowMs") : 12000;
         if (!(window instanceof Integer) || (Integer) window <= delayMs) {
             throw new JSONException("windowMs must be an integer greater than delayMs");
         }

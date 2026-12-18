@@ -2,8 +2,10 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="execution_log.xml" />
+        <exclude domain="sharedpref" path="dashboard_local.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="execution_log.xml" />
+        <exclude domain="sharedpref" path="dashboard_local.xml" />
     </device-transfer>
 </data-extraction-rules>

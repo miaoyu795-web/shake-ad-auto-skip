@@ -2,6 +2,7 @@
 .gradle/
 .idea/
 ad/
+/promo/
 .DS_Store
 build/
 /captures

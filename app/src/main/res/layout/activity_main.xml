@@ -1,71 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/main"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical">
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="20dp"
-        android:layout_marginEnd="20dp"
-        android:layout_marginTop="20dp"
-        android:text="@string/log_title"
-        android:textAppearance="?attr/textAppearanceHeadlineSmall" />
-
-    <TextView
-        android:id="@+id/log_hint"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="20dp"
-        android:layout_marginEnd="20dp"
-        android:layout_marginTop="4dp"
-        android:textAppearance="?attr/textAppearanceBodyMedium"
-        android:textColor="?attr/colorOnSurfaceVariant" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="20dp"
-        android:layout_marginEnd="20dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginBottom="8dp"
-        android:orientation="horizontal">
-
-        <Button
-            android:id="@+id/copy_logs"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/copy_logs" />
-
-        <Button
-            android:id="@+id/clear_log"
-            style="?attr/materialButtonOutlinedStyle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:text="@string/clear_log" />
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/main" android:orientation="vertical"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="#F6F6FB">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingLeft="20dp" android:paddingRight="20dp" android:paddingTop="20dp" android:paddingBottom="14dp"
+        android:gravity="center_vertical">
+        <ImageView android:layout_width="46dp" android:layout_height="46dp"
+            android:importantForAccessibility="no" android:src="@drawable/ic_dashboard_shield"/>
+        <LinearLayout android:orientation="vertical" android:layout_marginStart="12dp"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="摇一摇广告自动清除" android:textColor="#211C37"
+                android:textSize="21sp" android:textStyle="bold"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="3dp" android:text="不联网 · 规则明文 · 只点跳过"
+                android:textColor="#626277" android:textSize="13sp"/>
+        </LinearLayout>
     </LinearLayout>
-
-    <ListView
-        android:id="@+id/log_list"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_marginStart="20dp"
-        android:layout_marginEnd="20dp"
-        android:divider="?attr/colorOutlineVariant"
-        android:dividerHeight="1dp" />
-
-    <TextView
-        android:id="@+id/empty_log"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:gravity="center"
-        android:lineSpacingExtra="6dp"
-        android:padding="20dp"
-        android:text="@string/empty_log"
-        android:textAppearance="?attr/textAppearanceBodyLarge"
-        android:textColor="?attr/colorOnSurfaceVariant" />
+    <com.google.android.material.tabs.TabLayout android:id="@+id/tabs"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:background="#F6F6FB" app:tabMode="fixed" app:tabIndicatorFullWidth="false"
+        app:tabTextColor="#69697D" app:tabSelectedTextColor="#5534BE" app:tabIndicatorColor="#6146CE"/>
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:id="@+id/searchBox" android:visibility="gone"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginLeft="18dp" android:layout_marginRight="18dp" android:layout_marginTop="10dp"
+        app:endIconMode="clear_text" app:boxCornerRadiusTopStart="16dp"
+        app:boxCornerRadiusTopEnd="16dp" app:boxCornerRadiusBottomStart="16dp"
+        app:boxCornerRadiusBottomEnd="16dp">
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/search" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:saveEnabled="false" android:inputType="text" android:imeOptions="actionDone"
+            android:singleLine="true" android:textSize="15sp"/>
+    </com.google.android.material.textfield.TextInputLayout>
+    <ScrollView android:id="@+id/scroll" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" android:clipToPadding="false"
+        android:paddingLeft="18dp" android:paddingRight="18dp" android:paddingBottom="20dp">
+        <LinearLayout android:id="@+id/cards" android:orientation="vertical"
+            android:layout_width="match_parent" android:layout_height="wrap_content"/>
+    </ScrollView>
 </LinearLayout>

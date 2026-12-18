@@ -6,5 +6,5 @@
     <string name="logs_copied">已复制全部日志</string>
     <string name="clear_log">清空日志</string>
     <string name="empty_log">暂无记录\n开启无障碍服务后，打开第三方应用再回来查看。</string>
-    <string name="accessibility_desc">在匹配的开屏页面查找并点击跳过按钮，可使用坐标手势。本机记录第三方应用窗口，查找失败时最多记录 15 条可见节点摘要（含文字）。不联网。</string>
+    <string name="accessibility_desc">进入第三方应用后短时扫描应用窗口。仅识别到广告跳过或关闭触点时尝试点击，可使用手势。收到点击或滑动事件时停止。本机记录扫描结果及候选控件信息（含文字）。不联网。</string>
 </resources>
