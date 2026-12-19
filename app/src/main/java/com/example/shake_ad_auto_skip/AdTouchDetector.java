@@ -23,6 +23,7 @@ final class AdTouchDetector {
     private static final Pattern MARKER = Pattern.compile("^(?:互动广告|广告(?:详情|创意|推广)?|点击跳转.{0,20}|赞助(?:商|内容)?|推广广告|广告[ ·|丨-].{0,12})$");
     private static final Pattern HINT = Pattern.compile("close|dismiss|cancel|skip_ad|ad_close|关闭|跳过", Pattern.CASE_INSENSITIVE);
     // download_close 和 upload_close 不是广告控件，不能用简单的包含判断。
+    private static final Pattern SKIP_ID = Pattern.compile("(?:^|_)skip_ad(?:vertisement)?(?:_|$)");
     private static final Pattern AD_ID = Pattern.compile(
             "(?:^|_)(?:skip_ad(?:vertisement)?|ad_close|close_ad)(?:_|$)");
     private static final Pattern OTHER = Pattern.compile(
@@ -98,9 +99,11 @@ final class AdTouchDetector {
     private final boolean wechat;
     private final boolean syllabus;
     private final boolean onelap;
-    private final int attempts;
-    private String countdownInfo;
-    private int countdownWindow = -1;
+    boolean nativeTextVisible;
+    boolean startupLayer;
+    boolean behindWindow;
+    private int activeWindow;
+    String countdown;
     private final List<String> summaries = new ArrayList<>();
     private int windowId = -1;
     private Rect box;
@@ -112,7 +115,7 @@ final class AdTouchDetector {
     AccessibilityNodeInfo action;
 
     AdTouchDetector(AccessibilityService service, Rule rule, long deadline,
-                    String page, History history, boolean sensitive, int attempts) {
+                    String page, History history, boolean sensitive) {
         this.service = service;
         this.rule = rule;
         this.deadline = deadline;
@@ -122,7 +125,6 @@ final class AdTouchDetector {
         wechat = "com.tencent.mm".equals(rule.packageName);
         syllabus = SkipFinder.SYLLABUS.equals(rule.packageName);
         onelap = SkipFinder.ONELAP.equals(rule.packageName);
-        this.attempts = attempts;
         String type = page.substring(page.lastIndexOf('.') + 1);
         knownPage = type.endsWith("Activity") || type.endsWith("Screen");
         home = HOME.matcher(type).find();
@@ -133,6 +135,7 @@ final class AdTouchDetector {
     }
 
     void scan(AccessibilityNodeInfo active) {
+        activeWindow = active.getWindowId();
         history.scan++;
         visit(active);
         for (AccessibilityWindowInfo window : service.getWindows()) {
@@ -154,6 +157,9 @@ final class AdTouchDetector {
         ArrayDeque<AccessibilityNodeInfo> queue = new ArrayDeque<>();
         List<Rect> anchors = new ArrayList<>();
         List<AccessibilityNodeInfo> controls = new ArrayList<>();
+        List<Rect> layers = onelap ? new ArrayList<>() : null;
+        AccessibilityNodeInfo nativeText = null;
+        String timer = null;
         queue.add(root);
         while (!queue.isEmpty() && SystemClock.elapsedRealtime() < deadline) {
             AccessibilityNodeInfo node = queue.removeFirst();
@@ -171,12 +177,18 @@ final class AdTouchDetector {
                     anchors.add(r);
                     marker = true;
                 }
-                if (small(r)) {
+                if (onelap && isStartupLayer(node, r)) layers.add(r);
+                if (onelap && small(r)) {
+                    String id = resourceId(node);
+                    if ("tv_skip_advertisement_splash".equals(id)) {
+                        nativeText = node;
+                    } else if ("tv_countdown_time_advertisement_splash".equals(id)
+                            && text.matches("[0-9]{1,2}")) {
+                        timer = text;
+                    }
+                } else if (!onelap && small(r)) {
                     // 复查时即使控件临时禁用，也不能把仍可见的跳过文字记为消失。
                     visibleSkip |= !observeOnly && (explicit(text) || explicit(desc));
-                    if (onelap && nativePart(resourceId(node)) != null) {
-                        visibleSkip = true;
-                    }
                     if (node.isEnabled()) {
                         controls.add(node);
                     }
@@ -190,12 +202,40 @@ final class AdTouchDetector {
                 }
             }
         }
+        if (onelap) {
+            if (nativeText != null && !nativeTextVisible) {
+                inspectOnelap(nativeText, timer);
+                behindWindow = nativeText.getWindowId() != activeWindow;
+                Rect target = SkipFinder.boundsOf(nativeText);
+                for (Rect layer : layers) {
+                    if (layer.contains(target.centerX(), target.centerY())) startupLayer = true;
+                }
+            } else if (root.getWindowId() == activeWindow && !layers.isEmpty()) {
+                startupLayer = true;
+            }
+            return;
+        }
         for (AccessibilityNodeInfo node : controls) {
             if (SystemClock.elapsedRealtime() >= deadline) {
                 return;
             }
             score(node, anchors);
         }
+    }
+
+    // 大图可能只是广告背景。仅把大面积且覆盖目标的图层作为启动动画线索。
+    private boolean isStartupLayer(AccessibilityNodeInfo node, Rect r) {
+        int w = dm.widthPixels, h = dm.heightPixels;
+        int width = Math.min(w, r.right) - Math.max(0, r.left);
+        int height = Math.min(h, r.bottom) - Math.max(0, r.top);
+        if (width <= 0 || height <= 0 || (long) width * height < .55 * w * h) return false;
+        String cls = value(node.getClassName()).toLowerCase(Locale.ROOT);
+        String id = resourceId(node);
+        return cls.endsWith("imageview") || cls.contains("lottie") || cls.contains("animation")
+                || cls.contains("splashscreen") || cls.contains("videoview")
+                || id.contains("anim") || id.contains("lottie") || id.contains("startup")
+                || id.contains("splash_logo") || id.contains("splash_overlay")
+                || id.contains("splash_container") || id.contains("launch_screen");
     }
 
     private boolean small(Rect r) {
@@ -231,6 +271,10 @@ final class AdTouchDetector {
         return false;
     }
 
+    private boolean isSkip(String s) {
+        return explicit(s) && (s.contains("跳过") || s.toLowerCase(Locale.ROOT).contains("skip"));
+    }
+
     private boolean rightOf(Rect r, List<Rect> anchors) {
         for (Rect label : anchors) {
             int gap = r.left - label.right;
@@ -244,61 +288,40 @@ final class AdTouchDetector {
         return false;
     }
 
-    private boolean ridePill(AccessibilityNodeInfo node, Rect r) {
-        float w = dm.widthPixels;
-        float h = dm.heightPixels;
-        return onelap && node.getChildCount() == 0 && r.left >= .70f * w && r.right >= .90f * w
-                && r.width() >= .09f * w && r.width() <= .24f * w
-                && r.centerY() >= .035f * h && r.centerY() <= .13f * h
-                && r.height() >= .018f * h && r.height() <= .06f * h
-                && r.width() >= 1.6f * r.height() && r.width() <= 4.5f * r.height();
-    }
-
     private static String resourceId(AccessibilityNodeInfo node) {
         String id = value(node.getViewIdResourceName());
         return id.substring(id.lastIndexOf('/') + 1).toLowerCase(Locale.ROOT);
     }
 
-    private enum Part { TEXT, CAPSULE, COUNTDOWN }
-
-    private Part nativePart(String id) {
-        // 主页只信明确广告资源名，普通 tv_skip_* 不能在主页触发。
-        if (!splash && !id.contains("advertisement_splash")) return null;
-        if (id.contains("countdown_time_advertisement_splash")) return Part.COUNTDOWN;
-        if (id.contains("ll_skip")) return Part.CAPSULE;
-        if (id.contains("tv_skip") || id.contains("skip_advertisement_splash")) return Part.TEXT;
-        return null;
-    }
-
-    // ID 仅在顽鹿开屏任务内生效。每次扫描重新选节点，避免沿用上轮坐标。
-    private void scoreNative(AccessibilityNodeInfo node, Rect r, Part part) {
-        String detail = describe(node, r);
-        int score;
-        if (part == Part.COUNTDOWN) {
-            countdownInfo = detail;
-            countdownWindow = node.getWindowId();
-            score = 1100;
-        } else {
-            Part preferred = attempts == 0 ? Part.TEXT : Part.CAPSULE;
-            score = part == preferred ? 1300 : 1200;
-        }
-        count++;
-        remember(detail);
-        if (score > bestScore) {
-            evidence = Evidence.NATIVE;
-            bestScore = score;
-            windowId = node.getWindowId();
-            box = r;
-            action = null;
-            info = "E 顽鹿原生 " + part + " " + score + " " + detail;
+    // 只接受已核实的原生文字及其同窗父胶囊。倒计时仅供复查，不能独立触发操作。
+    private void inspectOnelap(AccessibilityNodeInfo text, String timer) {
+        nativeTextVisible = true;
+        countdown = timer;
+        visibleSkip = true;
+        if (!text.isEnabled()) return;
+        evidence = Evidence.NATIVE;
+        box = SkipFinder.boundsOf(text);
+        windowId = text.getWindowId();
+        info = "E 顽鹿原生文字 " + describe(text, box) + " 倒计时=" + timer;
+        count = 1;
+        remember(info);
+        AccessibilityNodeInfo parent = text.getParent();
+        for (int depth = 0; depth < 4 && SkipFinder.allowed(rule.packageName, parent); depth++) {
+            if (parent.getWindowId() != windowId) return;
+            if ("ll_skip_advertisement_splash".equals(resourceId(parent))) {
+                Rect area = SkipFinder.boundsOf(parent);
+                if (parent.isVisibleToUser() && parent.isEnabled() && parent.isClickable()
+                        && !parent.isEditable() && !parent.isPassword() && small(area) && area.contains(box)) {
+                    action = parent;
+                }
+                return;
+            }
+            parent = parent.getParent();
         }
     }
 
     private void score(AccessibilityNodeInfo node, List<Rect> anchors) {
         Rect r = SkipFinder.boundsOf(node);
-        if (onelap && r.width() < 2) {
-            return;
-        }
         String text = value(node.getText());
         String desc = value(node.getContentDescription());
         String id = resourceId(node);
@@ -321,23 +344,19 @@ final class AdTouchDetector {
                 || (close && !ad && !label)) {
             return;
         }
-        if (onelap) {
-            Part part = nativePart(id);
-            if (part != null) {
-                scoreNative(node, r, part);
-                return;
-            }
-        }
         if (isAd(text) || isAd(desc)) {
             return;
         }
 
         // 普通主页、未知页面和敏感应用不因启动时间、角落位置或单独的叉号获准点击。
-        boolean adId = AD_ID.matcher(id).find();
+        boolean skipLabel = label && (isSkip(text) || isSkip(desc));
+        boolean skipId = SKIP_ID.matcher(id).find();
+        if (!ad && (home || !knownPage && !splash) && !skipLabel && !skipId) return;
+        if (deepSeek && !ad && !skipLabel) return;
+        boolean adId = ad ? AD_ID.matcher(id).find() : skipId;
         boolean genericSignal = !deepSeek && !wechat && !restricted && !syllabus;
         boolean symbols = text.isEmpty() || "×".equals(text) || "✕".equals(text) || "X".equalsIgnoreCase(text);
         boolean icon = symbols && (desc.isEmpty() || HINT.matcher(desc).find()) && hint;
-        boolean pill = blank && view && ridePill(node, r);
         Evidence signal = null;
         if (label && (!syllabus || ad)) {
             signal = Evidence.TEXT;
@@ -366,7 +385,7 @@ final class AdTouchDetector {
                 signal = Evidence.CORNER;
             }
             if (signal == null && splash && corner && view && symbols && desc.isEmpty()
-                    && (id.isEmpty() || hint || pill) && node.getChildCount() == 0) {
+                    && (id.isEmpty() || hint) && node.getChildCount() == 0) {
                 signal = Evidence.SPLASH_CONTROL;
             }
         }
@@ -376,7 +395,6 @@ final class AdTouchDetector {
 
         AccessibilityNodeInfo clickable = node.isClickable() ? node : null;
         AccessibilityNodeInfo parent = node;
-        Rect capsule = r;
         for (int depth = 0; depth < 4 && SystemClock.elapsedRealtime() < deadline; depth++) {
             parent = parent.getParent();
             if (!SkipFinder.allowed(rule.packageName, parent) || parent.getWindowId() != node.getWindowId()) {
@@ -390,18 +408,14 @@ final class AdTouchDetector {
             if (OTHER.matcher(value(parent.getText())).find() || OTHER.matcher(value(parent.getContentDescription())).find()) {
                 return;
             }
-            if (onelap && capsule == r && area.width() > r.width()
-                    && area.height() <= Math.max(3 * r.height(), 64 * dm.density)) {
-                capsule = area;
-            }
-            if (parent.isClickable() && (clickable == null || onelap)) {
+            if (parent.isClickable() && clickable == null) {
                 clickable = parent;
                 break;
             }
         }
         // 只有明确的跳过文字和已验证的自绘控件允许绕过无障碍点击动作。
         boolean custom = signal == Evidence.TEXT && !restricted && !wechat && !deepSeek;
-        if (clickable == null && !custom && !(syllabus && neighbor) && !(pill && splash)
+        if (clickable == null && !custom && !(syllabus && neighbor)
                 && signal != Evidence.NATIVE) {
             return;
         }
@@ -413,12 +427,9 @@ final class AdTouchDetector {
             evidence = signal;
             bestScore = score;
             windowId = node.getWindowId();
-            box = onelap && attempts == 0 ? r : capsule;
+            box = r;
             info = details;
-            if (r != capsule) {
-                info += " 胶囊=" + capsule.toShortString();
-            }
-            action = onelap ? null : clickable;
+            action = clickable;
         }
     }
 
@@ -434,10 +445,9 @@ final class AdTouchDetector {
     }
 
     String report() {
-        String timer = countdownInfo != null && countdownWindow == windowId ? " 倒计时 " + countdownInfo : "";
         String status = observeOnly ? "无可执行证据，DeepSeek 主页或页面未确认，仅观察"
                 : marker ? "仅广告标记，无关闭触点" : visibleSkip ? "跳过文字不可用" : "无";
-        return "证据=" + (info == null ? status : info + timer) + " 候选=" + count;
+        return "证据=" + (info == null ? status : info) + " 候选=" + count;
     }
 
     String failureDetails() {
@@ -461,20 +471,17 @@ final class AdTouchDetector {
     }
 
     boolean sameTarget(Point previous) {
-        return previous == null || (onelap && evidence == Evidence.NATIVE)
+        return previous == null
                 || (box != null && box.contains(previous.x, previous.y));
     }
 
     Point point() {
-        if (box == null) {
-            return null;
-        }
-        if (!onelap) {
-            return new Point(box.centerX(), box.centerY());
-        }
-        // 前两次分别取文字和胶囊中心。第三次偏右，并为终点 x+1 留出空间。
-        int x = attempts < 2 ? box.centerX() : box.left + Math.round(box.width() * .77f);
-        return new Point(Math.min(x, box.right - 2), box.centerY());
+        return box == null ? null : new Point(box.centerX(), box.centerY());
+    }
+
+    boolean readyParent(Point center, long until) {
+        return onelap && action != null && SkipFinder.boundsOf(action).contains(center.x, center.y)
+                && SkipFinder.ready(service, rule.packageName, windowId, center, until, 0);
     }
 
     boolean ready(Point point, long until, int duration) {

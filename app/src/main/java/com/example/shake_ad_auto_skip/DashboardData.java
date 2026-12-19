@@ -13,19 +13,21 @@ import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.regex.*;
 
-// 只读服务日志和内置资源。确认记录及统计使用独立的前台偏好文件。
+// 学习记录与服务共用私有 JSON，统计和学习模式开关仍保存在前台偏好文件。
 final class DashboardData {
     private final SharedPreferences prefs;
+    private final LearnedRules store;
     private final Map<String,String> names = new HashMap<>();
     final JSONArray builtins;
-    final JSONArray learned;
+    JSONArray learned;
     final List<Entry> entries = new ArrayList<>();
     Entry pending;
     int today;
 
     DashboardData(Context context) throws IOException, JSONException {
         prefs = context.getSharedPreferences("dashboard_local", Context.MODE_PRIVATE);
-        learned = new JSONArray(prefs.getString("learned_rules", "[]"));
+        store = new LearnedRules(context);
+        learned = store.load(context);
         try (BufferedReader in = new BufferedReader(new InputStreamReader(
                 context.getAssets().open("rules.json"), StandardCharsets.UTF_8))) {
             StringBuilder json = new StringBuilder();
@@ -75,7 +77,7 @@ final class DashboardData {
         Entry(String raw) {
             this.raw = raw;
             time = raw.length() >= 19 ? raw.substring(0,19) : "";
-            pkg = field(raw, "进入 ([a-zA-Z0-9_.]+) · 启动");
+            pkg = field(raw, "进入 ([a-zA-Z0-9_.]+) · (?:启动|未配置包名，已忽略)");
             activity = field(raw, "ms 窗口 ([^\\s]+)");
             String reason = field(raw, "停止原因=([^\\n·]+)");
             boolean sent = raw.contains("ACTION_CLICK=true") || raw.contains("手势结果=已完成");
@@ -88,10 +90,11 @@ final class DashboardData {
             else if (pkg.isEmpty() && raw.contains("已加载")) tag = "服务启动";
             else if (reason.contains("用户") || reason.contains("切包") || reason.contains("熄屏")
                     || reason.contains("断开") || sent) tag = "已停止";
-            else if (raw.contains("通用检测") || raw.contains("未匹配")) tag = "未匹配";
+            else if (raw.contains("未配置包名，已忽略") || raw.contains("通用检测") || raw.contains("未匹配")) tag = "未匹配";
             else if (raw.contains("已配置包名") || raw.contains("未找到")) tag = "命中未找到";
             else tag = "已停止";
-            summary = !reason.isEmpty() ? reason.trim() : field(raw,"·\\s*([^\\n]+)");
+            summary = raw.endsWith("未配置包名，已忽略") ? "未配置包名，已忽略"
+                    : !reason.isEmpty() ? reason.trim() : field(raw,"·\\s*([^\\n]+)");
         }
         static String field(String raw,String regex) {
             Matcher m = Pattern.compile(regex).matcher(raw);
@@ -134,7 +137,7 @@ final class DashboardData {
         prefs.edit().putString("day",day).putStringSet("seen",seen).apply();
     }
 
-    void confirm() throws JSONException {
+    void confirm() throws JSONException, IOException {
         Entry e = pending;
         if (e == null) return;
         for (int i=0;i<learned.length();i++) {
@@ -145,13 +148,15 @@ final class DashboardData {
                 return;
             }
         }
-        learned.put(new JSONObject().put("package",e.pkg).put("activity",e.activity)
+        JSONArray updated = new JSONArray(learned.toString());
+        updated.put(new JSONObject().put("package",e.pkg).put("activity",e.activity)
                 .put("touch",e.touch).put("enabled",true).put("time",e.time));
-        save();
+        save(updated);
         setLearning(false);
     }
 
-    void save() {
-        prefs.edit().putString("learned_rules", learned.toString()).apply();
+    void save(JSONArray updated) throws IOException, JSONException {
+        store.save(updated);
+        learned = updated;
     }
 }

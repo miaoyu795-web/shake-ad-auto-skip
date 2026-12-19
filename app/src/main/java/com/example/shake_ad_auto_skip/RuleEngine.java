@@ -43,7 +43,7 @@ public final class RuleEngine {
             Log.e("RuleEngine", "Cannot load rules.json", e);
         }
         StringBuilder report = new StringBuilder("已加载 ").append(rules.size())
-                .append(" 条规则 · 全屏证据扫描已启用 · assets/rules.json").append(errors);
+                .append(" 条规则 · 严格白名单已启用 · assets/rules.json").append(errors);
         rules.forEach((id, rule) -> report.append("\n#").append(id).append(" ")
                 .append(rule.packageName).append(" / ").append(rule.activity.pattern()));
         loadReport = report.toString();
@@ -57,7 +57,7 @@ public final class RuleEngine {
                 return rule;
             }
         }
-        return rules.isEmpty() ? null : new Rule(pkg);
+        return LearnedRules.forPackage(pkg);
     }
 
     public Rule match(String pkg, String cls) {

@@ -24,6 +24,7 @@ import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.textfield.TextInputLayout;
 import org.json.*;
+import java.io.IOException;
 import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
@@ -146,15 +147,15 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout learn=card(Color.WHITE);
         MaterialSwitch sw=toggle(learn,"学习模式",data.learning());
         sw.setOnCheckedChangeListener((v,b)->{data.setLearning(b);render();});
-        text(learn,"开启后冷启动打开带开屏广告的 App，在广告页停留 1~2 秒，再回本工具确认。",14,MUTED,false);
-        text(learn,"从日志提取触点，仅供本机复核，不参与自动点击。",13,PURPLE,false);
+        text(learn,"开启后冷启动白名单内的 App，在广告页停留 1~2 秒，再回本工具确认。",14,MUTED,false);
+        text(learn,"仅从现有日志提取触点。学习模式不会扫描名单外的应用。",13,PURPLE,false);
         if(data.pending!=null){
             DashboardData.Entry e=data.pending;
             text(learn,"待确认 · "+data.name(e.pkg),16,TEAL,true);
             text(learn,e.pkg+"\n"+e.activity+"\n"+e.touch,13,MUTED,false);
             button(learn,"确认保存",true,()->{
                 try{data.confirm();refresh();tabs.selectTab(tabs.getTabAt(1));}
-                catch(JSONException ex){toast("保存失败");}
+                catch(JSONException | IOException ex){toast("保存失败，原记录已保留");}
             });
             button(learn,"放弃本次",false,()->{data.setLearning(false);render();});
         }
@@ -167,10 +168,24 @@ public class MainActivity extends AppCompatActivity {
         return s.toLowerCase(Locale.ROOT).contains(queries[tab].trim().toLowerCase(Locale.ROOT));
     }
 
+    private void updateLearned(int index, Boolean enabled){
+        try {
+            JSONArray updated = index < 0 ? new JSONArray() : new JSONArray(data.learned.toString());
+            if(index >= 0){
+                if(enabled == null) updated.remove(index);
+                else updated.getJSONObject(index).put("enabled", enabled);
+            }
+            data.save(updated);
+        } catch(JSONException | IOException ex){
+            toast("更新失败，原记录已保留");
+        }
+        refresh();
+    }
+
     private void rules(){
         text(cards,"内置规则来自 assets/rules.json，学习记录仅存本机，可查看、删除。",13,MUTED,false);
         section("已学习规则",data.learned.length());
-        text(cards,"开关标记本机记录是否启用，不影响无障碍服务。",12,MUTED,false);
+        text(cards,"启用后该包名加入扫描白名单。关闭或删除学习记录不影响内置规则。",12,MUTED,false);
         int count=0;
         for(int i=0;i<data.learned.length();i++){
             int index=i;
@@ -179,20 +194,15 @@ public class MainActivity extends AppCompatActivity {
             if(!matches(data.name(pkg)+" "+r))continue;
             count++;
             LinearLayout c=card(Color.WHITE);
-            MaterialSwitch sw=toggle(c,data.name(pkg),r.optBoolean("enabled"));
-            sw.setOnCheckedChangeListener((v,b)->{
-                try{r.put("enabled",b);data.save();}
-                catch(JSONException ex){toast("更新失败");}
-            });
+            MaterialSwitch sw=toggle(c,data.name(pkg),Boolean.TRUE.equals(r.opt("enabled")));
+            sw.setOnCheckedChangeListener((v,b)->updateLearned(index,b));
             text(c,pkg+"\n"+r.optString("activity"),13,MUTED,false);
             text(c,r.optString("touch"),14,INK,false);
-            button(c,"删除记录",false,()->confirm("删除这条学习记录？",()->{data.learned.remove(index);data.save();render();}));
+            button(c,"删除记录",false,()->confirm("删除这条学习记录？",()->updateLearned(index,null)));
         }
         if(count==0)text(cards,data.learned.length()==0?"暂无学习记录，可在首页开启学习模式。":"未找到匹配的学习记录",14,MUTED,false);
-        if(data.learned.length()>0)button(cards,"清空全部学习记录",false,()->confirm("清空全部学习记录？",()->{
-            while(data.learned.length()>0)data.learned.remove(data.learned.length()-1);
-            data.save();render();
-        }));
+        if(data.learned.length()>0)button(cards,"清空全部学习记录",false,
+                ()->confirm("清空全部学习记录？",()->updateLearned(-1,null)));
         section("内置规则",data.builtins.length());
         count=0;
         for(int i=0;i<data.builtins.length();i++){

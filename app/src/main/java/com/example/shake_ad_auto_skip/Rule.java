@@ -15,22 +15,22 @@ public final class Rule {
     final String[] keywords;
     final int delayMs;
     final int windowMs;
-    final boolean generic;
+    final boolean learned;
 
-    // 未配置的第三方应用只临时观察，不写回规则数组，也不启用专用坐标。
+    // 仅由已保存且明确启用的本机记录创建。旧触点坐标不用于点击。
     Rule(String pkg) {
         packageName = pkg;
         activity = Pattern.compile("(?!)");
         keywords = new String[]{"跳过", "Skip", "跳过广告", "关闭广告"};
         delayMs = 0;
         windowMs = 12000;
-        generic = true;
+        learned = true;
     }
 
     Rule(JSONObject json) throws JSONException {
         packageName = requireText(json.get("package"));
         activity = Pattern.compile(requireText(json.get("activity")));
-        generic = false;
+        learned = false;
 
         JSONArray words = json.getJSONArray("keywords");
         if (words.length() == 0) {

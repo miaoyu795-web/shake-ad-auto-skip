@@ -60,7 +60,7 @@
     "activity": ".*(SplashActivity|riding_splash|HomeActivity).*",
     "keywords": ["跳过", "Skip", "跳过广告", "关闭广告", "跳"],
     "delayMs": 0,
-    "windowMs": 20000
+    "windowMs": 10000
   },
   {
     "package": "com.taobao.taobao",
